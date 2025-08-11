@@ -15,8 +15,8 @@
           
           <!-- Error Message -->
           <h1 class="text-4xl font-bold text-gray-900 mb-4">404</h1>
-          <h2 class="text-xl font-semibold text-gray-700 mb-2">Page Not Found</h2>
-          <p class="text-gray-600 mb-8">
+          <h2 class="section-title mb-2">Page Not Found</h2>
+          <p class="page-subtitle mb-8">
             Sorry, we couldn't find the page you're looking for. It might have been moved, deleted, or you entered the wrong URL.
           </p>
           

@@ -8,8 +8,8 @@
         <div class="px-4 py-6 sm:px-0">
           <!-- Page Header -->
           <div class="mb-8">
-            <h1 class="text-3xl font-bold text-gray-900">Backup Jobs</h1>
-            <p class="mt-2 text-gray-600">Monitor your backup jobs and view recent activity</p>
+            <h1 class="page-title">Backup Jobs</h1>
+            <p class="page-subtitle">Monitor your backup jobs and view recent activity</p>
           </div>
 
           <!-- Search and Filter Controls -->

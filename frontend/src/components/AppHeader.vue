@@ -7,10 +7,10 @@
           <RouterLink to="/" class="text-2xl font-bold text-gray-900 hover:text-blue-600 transition-colors">
             BorgDash
           </RouterLink>
-          <RouterLink to="/" class="text-sm font-medium text-gray-500 hover:text-gray-700 transition-colors">
+          <RouterLink to="/" class="label-text text-gray-500 hover:text-gray-700 transition-colors">
             Overview
           </RouterLink>
-          <RouterLink to="/jobs" class="text-sm font-medium text-gray-500 hover:text-gray-700 transition-colors">
+          <RouterLink to="/jobs" class="label-text text-gray-500 hover:text-gray-700 transition-colors">
             Jobs
           </RouterLink>
         </div>
@@ -20,7 +20,7 @@
           <!-- New Job Button -->
           <RouterLink
             to="/jobs/new"
-            class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
+            class="inline-flex items-center px-4 py-2 border border-transparent button-text rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
           >
             <PlusIcon class="h-4 w-4 mr-2" />
             New Job
@@ -29,7 +29,7 @@
           <!-- Refresh Button -->
           <button
             @click="handleRefresh"
-            class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
+            class="inline-flex items-center px-4 py-2 border border-gray-300 button-text rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
             title="Refresh all repositories"
             :disabled="refreshing"
           >
@@ -40,7 +40,7 @@
           <div class="relative" ref="userDropdownRef">
             <button
               @click="showUserDropdown = !showUserDropdown"
-              class="inline-flex items-center justify-between border border-gray-300 text-sm font-medium rounded-full text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors px-2 py-1"
+              class="inline-flex items-center justify-between border border-gray-300 button-text rounded-full text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors px-2 py-1"
               style="width: 120px; height: 40px; min-width: 120px; max-width: 120px;"
               title="User menu"
             >
@@ -62,7 +62,7 @@
             >
               <button
                 @click="goToPreferences"
-                class="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                class="flex items-center w-full px-4 py-2 button-text text-gray-700 hover:bg-gray-100 transition-colors"
               >
                 <svg class="w-4 h-4 mr-2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 15c2.5 0 4.847.657 6.879 1.804M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -71,7 +71,7 @@
               </button>
               <button
                 @click="goToAdminSettings"
-                class="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                class="flex items-center w-full px-4 py-2 button-text text-gray-700 hover:bg-gray-100 transition-colors"
               >
                 <svg class="w-4 h-4 mr-2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -81,7 +81,7 @@
               </button>
               <button
                 @click="handleLogout"
-                class="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                class="flex items-center w-full px-4 py-2 button-text text-red-600 hover:bg-red-50 transition-colors"
               >
                 <svg class="w-4 h-4 mr-2 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
