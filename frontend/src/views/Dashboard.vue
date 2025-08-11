@@ -8,8 +8,8 @@
         <div class="px-4 py-6 sm:px-0">
           <!-- Page Header -->
           <div class="mb-8">
-            <h1 class="text-3xl ft-bold text-gray-900">Dashboard</h1>
-            <p class="mt-2 text-gray-600">Overview of your backup infrastructure</p>
+            <h1 class="text-3xl ft-bold text-gray-900">Overview</h1>
+            <p class="mt-2 text-gray-600">Overview of your backups</p>
           </div>
 
           <!-- Chart Grid -->
@@ -17,7 +17,6 @@
             <!-- Backup Status Donut Chart -->
             <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
               <h3 class="text-lg font-semibold text-gray-900 mb-2">Backup Status</h3>
-              <p class="text-sm text-gray-500 mb-4">Click on chart segments to filter jobs</p>
               <DonutChart 
                 chart-id="backup-status" 
                 type="backup-status"
@@ -31,7 +30,6 @@
             <!-- Backup Overdue Donut Chart -->
             <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
               <h3 class="text-lg font-semibold text-gray-900 mb-2">Backup Schedule Status</h3>
-              <p class="text-sm text-gray-500 mb-4">Click on chart segments to filter jobs</p>
               <DonutChart 
                 chart-id="backup-overdue" 
                 type="backup-overdue"
@@ -48,19 +46,43 @@
               <div class="space-y-4">
                 <div class="flex justify-between items-center">
                   <span class="text-sm text-gray-600">Total Jobs</span>
-                  <span class="text-2xl font-bold text-gray-900">{{ totalJobs }}</span>
+                  <RouterLink
+                    :to="{ path: '/jobs' }"
+                    class="text-2xl font-bold text-gray-900 hover:underline focus:outline-none"
+                    title="View all jobs"
+                  >
+                    {{ totalJobs }}
+                  </RouterLink>
                 </div>
                 <div class="flex justify-between items-center">
                   <span class="text-sm text-gray-600">Successful</span>
-                  <span class="text-2xl font-bold text-green-600">{{ successfulJobs }}</span>
+                  <RouterLink
+                    :to="{ path: '/jobs', query: { status: 'success' } }"
+                    class="text-2xl font-bold text-green-600 hover:underline focus:outline-none"
+                    title="View successful jobs"
+                  >
+                    {{ successfulJobs }}
+                  </RouterLink>
                 </div>
                 <div class="flex justify-between items-center">
                   <span class="text-sm text-gray-600">Failed</span>
-                  <span class="text-2xl font-bold text-red-600">{{ failedJobs }}</span>
+                  <RouterLink
+                    :to="{ path: '/jobs', query: { status: 'failed' } }"
+                    class="text-2xl font-bold text-red-600 hover:underline focus:outline-none"
+                    title="View failed jobs"
+                  >
+                    {{ failedJobs }}
+                  </RouterLink>
                 </div>
                 <div class="flex justify-between items-center">
                   <span class="text-sm text-gray-600">Warning</span>
-                  <span class="text-2xl font-bold text-yellow-600">{{ warningJobs }}</span>
+                  <RouterLink
+                    :to="{ path: '/jobs', query: { status: 'warning' } }"
+                    class="text-2xl font-bold text-yellow-600 hover:underline focus:outline-none"
+                    title="View warning jobs"
+                  >
+                    {{ warningJobs }}
+                  </RouterLink>
                 </div>
               </div>
             </div>
