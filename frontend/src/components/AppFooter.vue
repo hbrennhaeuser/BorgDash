@@ -7,7 +7,7 @@
           <div class="flex items-center mb-2">
             <h3 class="text-lg font-bold text-gray-900">BorgDash</h3>
           </div>
-          <p class="text-sm text-gray-500 mb-4">Version 1.0.0</p>
+          <p class="text-sm text-gray-500 mb-4">Version 0.1.0</p>
           <p class="text-sm text-gray-600 mb-4">
             A modern web dashboard for monitoring Borg and Borgmatic backup operations.
           </p>

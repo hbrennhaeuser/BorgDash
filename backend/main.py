@@ -130,7 +130,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="BorgDash API",
     description="Backup monitoring dashboard for Borg/Borgmatic systems",
-    version="1.0.0",
+    version="0.1.0",
     lifespan=lifespan
 )
 
@@ -182,7 +182,7 @@ async def health_check():
     return {
         "status": "healthy",
         "timestamp": datetime.now().isoformat(),
-        "version": "1.0.0"
+        "version": "0.1.0"
     }
 
 
