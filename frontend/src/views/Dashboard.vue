@@ -65,31 +65,6 @@
               </div>
             </div>
           </div>
-
-          <!-- Quick Actions -->
-          <div class="mt-8">
-            <h2 class="text-xl font-semibold text-gray-900 mb-4">Quick Actions</h2>
-            <div class="flex flex-wrap gap-4">
-              <RouterLink
-                to="/jobs"
-                class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
-              >
-                View All Jobs
-              </RouterLink>
-              <RouterLink
-                to="/jobs/new"
-                class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
-              >
-                Add New Job
-              </RouterLink>
-              <RouterLink
-                to="/settings"
-                class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
-              >
-                Settings
-              </RouterLink>
-            </div>
-          </div>
         </div>
       </main>
     </div>
