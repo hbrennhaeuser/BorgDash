@@ -39,9 +39,15 @@ const router = createRouter({
       meta: { requiresAuth: true }
     },
     {
-      path: '/settings',
-      name: 'AppSettings',
-      component: () => import('./views/AppSettings.vue'),
+      path: '/preferences',
+      name: 'UserPreferences',
+      component: () => import('./views/UserPreferences.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/configuration',
+      name: 'AdminConfiguration',
+      component: () => import('./views/AdminConfiguration.vue'),
       meta: { requiresAuth: true }
     },
     {
