@@ -17,11 +17,6 @@
         
         <!-- Right: Action Buttons -->
         <div class="flex items-center space-x-3">
-          <!-- User info -->
-          <div v-if="currentUser" class="text-sm text-gray-600">
-            Welcome, <span class="font-medium">{{ currentUser.username }}</span>
-          </div>
-
           <!-- New Job Button -->
           <RouterLink
             to="/jobs/new"
@@ -40,25 +35,64 @@
           >
             <RefreshIcon :class="['h-4 w-4', { 'animate-spin': refreshing }]" />
           </button>
-          
-          <!-- Settings Button -->
-          <RouterLink
-            to="/settings"
-            class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
-          >
-            <CogIcon class="h-4 w-4" />
-          </RouterLink>
 
-          <!-- Logout Button -->
-          <button
-            @click="handleLogout"
-            class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
-            title="Logout"
-          >
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-            </svg>
-          </button>
+          <!-- User Dropdown (rightmost) -->
+          <div class="relative" ref="userDropdownRef">
+            <button
+              @click="showUserDropdown = !showUserDropdown"
+              class="inline-flex items-center justify-between border border-gray-300 text-sm font-medium rounded-full text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors px-2 py-1"
+              style="width: 120px; height: 40px; min-width: 120px; max-width: 120px;"
+              title="User menu"
+            >
+              <span class="flex flex-row justify-between items-center w-full">
+                <span class="truncate pr-1 pl-0.5 text-left flex-1">
+                  {{ truncatedUsername }}
+                </span>
+                <span class="flex items-center justify-center rounded-full bg-gray-200 text-gray-700 font-semibold h-8 w-8 ml-1">
+                  <svg class="h-5 w-5 text-gray-500 m-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 15c2.5 0 4.847.657 6.879 1.804M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </span>
+              </span>
+            </button>
+            <div
+              v-if="showUserDropdown"
+              class="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50"
+              @click.stop
+            >
+              <button
+                @click="goToPreferences"
+                class="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+              >
+                <svg class="w-4 h-4 mr-2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 15c2.5 0 4.847.657 6.879 1.804M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                Preferences
+              </button>
+              <button
+                @click="goToAdminSettings"
+                class="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+              >
+                <svg class="w-4 h-4 mr-2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                Configuration
+              </button>
+              <button
+                @click="handleLogout"
+                class="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+              >
+                <svg class="w-4 h-4 mr-2 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+                Logout
+              </button>
+              <div class="px-4 py-2 text-xs text-gray-400 border-t border-gray-100 mt-2">
+                Welcome {{ currentUser.username }}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -66,38 +100,63 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRouter, useRoute } from 'vue-router'
 import PlusIcon from '@/components/icons/PlusIcon.vue'
-import CogIcon from '@/components/icons/CogIcon.vue'
 import RefreshIcon from '@/components/icons/RefreshIcon.vue'
 import { authService, currentUser } from '@/services/auth'
 
 const router = useRouter()
 const route = useRoute()
 const refreshing = ref(false)
+const showUserDropdown = ref(false)
+const userDropdownRef = ref<HTMLElement | null>(null)
+
+const truncatedUsername = computed(() => {
+  const name = currentUser.value?.username || ''
+  if (name.length <= 13) return name
+  return name.length > 13 ? name.slice(0, 10) + '...' : name
+})
 
 const handleLogout = () => {
   authService.logout()
   router.push('/login')
 }
 
+const goToPreferences = () => {
+  router.push('/preferences')
+  showUserDropdown.value = false
+}
+
+const goToAdminSettings = () => {
+  router.push('/configuration')
+  showUserDropdown.value = false
+}
+
 const handleRefresh = async () => {
   if (refreshing.value) return
-  
   refreshing.value = true
-  
   try {
-    // Emit a custom event that can be caught by Dashboard or other components
     if (route.name === 'Dashboard' || route.path === '/') {
-      // If we're on the dashboard, emit a global refresh event
       window.dispatchEvent(new CustomEvent('refresh-repositories'))
     }
-    
-    // Add a small delay to show the animation
     await new Promise(resolve => setTimeout(resolve, 1000))
   } finally {
     refreshing.value = false
   }
 }
+
+// Click outside handler for user dropdown
+const handleClickOutside = (event: Event) => {
+  const target = event.target as HTMLElement
+  if (userDropdownRef.value && !userDropdownRef.value.contains(target)) {
+    showUserDropdown.value = false
+  }
+}
+onMounted(() => {
+  document.addEventListener('click', handleClickOutside)
+})
+onUnmounted(() => {
+  document.removeEventListener('click', handleClickOutside)
+})
 </script>

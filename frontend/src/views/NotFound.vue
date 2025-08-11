@@ -50,8 +50,8 @@
               <RouterLink to="/jobs/new" class="text-blue-600 hover:text-blue-800 transition-colors">
                 Create New Job
               </RouterLink>
-              <RouterLink to="/settings" class="text-blue-600 hover:text-blue-800 transition-colors">
-                Settings
+              <RouterLink to="/preferences" class="text-blue-600 hover:text-blue-800 transition-colors">
+                Preferences
               </RouterLink>
               <a href="mailto:support@example.com" class="text-blue-600 hover:text-blue-800 transition-colors">
                 Contact Support
