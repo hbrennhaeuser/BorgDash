@@ -13,8 +13,20 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
-from lib.models import Job, BackupRun, JobSummary, PushEventRequest
-from lib.config import Config, load_config
+from lib.models import (
+    Job, BackupRun, JobSummary, PushEventRequest,
+    Config, JobConfig, ServerConfig, AuthConfig, KickstartKey,
+    ConfigResponse, GlobalConfigRequest, JobConfigRequest, JobConfigResponse,
+    CreateJobRequest, KickstartKeyRequest, KickstartKeyResponse,
+    KickstartCheckRequest, KickstartCheckResponse, KickstartBootstrapRequest,
+    ReloadConfigResponse
+)
+from lib.config import (
+    load_config, save_config,
+    get_all_job_configs, get_job_config, save_job_config, delete_job_config,
+    create_default_job_config, create_kickstart_key, verify_kickstart_key, 
+    use_kickstart_key, get_all_kickstart_keys, cleanup_expired_kickstart_keys
+)
 from lib.storage import DataStorage
 from lib.auth import AuthManager, LoginRequest, LoginResponse
 from lib.push_models import (
@@ -73,6 +85,26 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(H
         )
     
     return username
+
+
+async def get_kickstart_token(credentials: HTTPAuthorizationCredentials = Depends(HTTPBearer())) -> str:
+    """Dependency to validate kickstart key for job bootstrapping"""
+    if not credentials:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Kickstart key required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    kickstart_key = verify_kickstart_key(credentials.credentials)
+    if kickstart_key is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired kickstart key",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    return credentials.credentials
 
 
 @asynccontextmanager
@@ -180,6 +212,375 @@ async def health_check():
         "timestamp": datetime.now().isoformat(),
         "version": "0.1.0"
     }
+
+
+# Configuration Management Endpoints
+
+@app.get("/api/v1/config/global", response_model=ConfigResponse)
+async def get_global_config(current_user: str = Depends(get_current_user)):
+    """Get global configuration (server and auth settings)"""
+    try:
+        config_data = {
+            "server": config.server.model_dump(),
+            "auth": {
+                # Don't expose sensitive data
+                "username": config.auth.username,
+                "jwt_expire_hours": config.auth.jwt_expire_hours,
+                "api_token_count": len(config.auth.api_tokens)
+            }
+        }
+        return ConfigResponse(
+            success=True,
+            message="Global configuration retrieved successfully",
+            data=config_data
+        )
+    except Exception as e:
+        logger.error(f"Error getting global config: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.put("/api/v1/config/global", response_model=ConfigResponse)
+async def update_global_config(
+    request: GlobalConfigRequest, 
+    current_user: str = Depends(get_current_user)
+):
+    """Update global configuration"""
+    try:
+        # Update server config if provided
+        if request.server:
+            for key, value in request.server.items():
+                if hasattr(config.server, key):
+                    setattr(config.server, key, value)
+        
+        # Update auth config if provided (excluding sensitive fields)
+        if request.auth:
+            for key, value in request.auth.items():
+                if key in ["username", "jwt_expire_hours"] and hasattr(config.auth, key):
+                    setattr(config.auth, key, value)
+        
+        # Save the updated configuration
+        config_path = os.environ.get("BORGDASH_CONFIG", "./config/config.toml")
+        if save_config(config, config_path):
+            return ConfigResponse(
+                success=True,
+                message="Global configuration updated successfully"
+            )
+        else:
+            raise HTTPException(status_code=500, detail="Failed to save configuration")
+    
+    except Exception as e:
+        logger.error(f"Error updating global config: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/v1/config/reload", response_model=ReloadConfigResponse)
+async def reload_config(current_user: str = Depends(get_current_user)):
+    """Reload configuration from file"""
+    global config, storage, auth_manager
+    try:
+        config_path = os.environ.get("BORGDASH_CONFIG", "./config/config.toml")
+        old_config = config.model_dump()
+        
+        # Reload configuration
+        config = load_config(config_path)
+        
+        # Reinitialize components if needed
+        storage = DataStorage(config)
+        auth_manager = AuthManager(config)
+        
+        new_config = config.model_dump()
+        changes_detected = old_config != new_config
+        
+        # Cleanup expired kickstart keys
+        cleanup_expired_kickstart_keys()
+        
+        return ReloadConfigResponse(
+            success=True,
+            message="Configuration reloaded successfully",
+            reloaded_at=datetime.now(),
+            changes_detected=changes_detected
+        )
+    
+    except Exception as e:
+        logger.error(f"Error reloading config: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/v1/config/job", response_model=ConfigResponse)
+async def get_all_job_configs_endpoint(current_user: str = Depends(get_current_user)):
+    """Get all job configurations"""
+    try:
+        job_configs = get_all_job_configs(config.server.config_dir)
+        
+        # Convert to response format (remove sensitive data)
+        safe_configs = {}
+        for job_id, job_config in job_configs.items():
+            safe_config = job_config.copy()
+            if 'api_keys' in safe_config:
+                safe_config['has_api_keys'] = len(safe_config['api_keys']) > 0
+                safe_config['api_key_count'] = len(safe_config['api_keys'])
+                del safe_config['api_keys']  # Don't expose API keys
+            safe_configs[job_id] = safe_config
+        
+        return ConfigResponse(
+            success=True,
+            message=f"Retrieved {len(safe_configs)} job configurations",
+            data=safe_configs
+        )
+    
+    except Exception as e:
+        logger.error(f"Error getting job configs: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/v1/config/job/{job_id}", response_model=JobConfigResponse)
+async def get_job_config_endpoint(job_id: str, current_user: str = Depends(get_current_user)):
+    """Get a specific job configuration"""
+    try:
+        job_config = get_job_config(config.server.config_dir, job_id)
+        if not job_config:
+            raise HTTPException(status_code=404, detail=f"Job configuration '{job_id}' not found")
+        
+        return JobConfigResponse(
+            job_id=job_config.job_id,
+            display_name=job_config.display_name,
+            backup_type=job_config.backup_type,
+            max_age=job_config.max_age,
+            tags=job_config.tags,
+            description=job_config.description,
+            has_api_keys=len(job_config.api_keys) > 0,
+            api_key_count=len(job_config.api_keys)
+        )
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error getting job config for {job_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.put("/api/v1/config/job/{job_id}", response_model=ConfigResponse)
+async def update_job_config_endpoint(
+    job_id: str, 
+    request: JobConfigRequest, 
+    current_user: str = Depends(get_current_user)
+):
+    """Update a specific job configuration"""
+    try:
+        # Get existing config
+        existing_config = get_job_config(config.server.config_dir, job_id)
+        if not existing_config:
+            raise HTTPException(status_code=404, detail=f"Job configuration '{job_id}' not found")
+        
+        # Update fields
+        existing_config.display_name = request.display_name
+        existing_config.backup_type = request.backup_type
+        existing_config.max_age = request.max_age
+        existing_config.tags = request.tags
+        existing_config.description = request.description
+        
+        # Save updated config
+        if save_job_config(config.server.config_dir, existing_config):
+            return ConfigResponse(
+                success=True,
+                message=f"Job configuration '{job_id}' updated successfully"
+            )
+        else:
+            raise HTTPException(status_code=500, detail="Failed to save job configuration")
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating job config for {job_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/v1/config/job", response_model=ConfigResponse)
+async def create_job_config_endpoint(
+    request: CreateJobRequest, 
+    current_user: str = Depends(get_current_user)
+):
+    """Create a new job configuration"""
+    try:
+        # Check if job already exists
+        existing_config = get_job_config(config.server.config_dir, request.job_id)
+        if existing_config:
+            raise HTTPException(
+                status_code=409, 
+                detail=f"Job configuration '{request.job_id}' already exists"
+            )
+        
+        # Create new job config
+        new_job_config = create_default_job_config(
+            job_id=request.job_id,
+            display_name=request.display_name
+        )
+        
+        # Update with request data
+        new_job_config.backup_type = request.backup_type
+        new_job_config.max_age = request.max_age
+        new_job_config.tags = request.tags
+        new_job_config.description = request.description
+        
+        # Save new config
+        if save_job_config(config.server.config_dir, new_job_config):
+            return ConfigResponse(
+                success=True,
+                message=f"Job configuration '{request.job_id}' created successfully",
+                data={"job_id": request.job_id, "api_key_generated": True}
+            )
+        else:
+            raise HTTPException(status_code=500, detail="Failed to save job configuration")
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error creating job config: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.delete("/api/v1/config/job/{job_id}", response_model=ConfigResponse)
+async def delete_job_config_endpoint(job_id: str, current_user: str = Depends(get_current_user)):
+    """Delete a job configuration"""
+    try:
+        # Check if job exists
+        existing_config = get_job_config(config.server.config_dir, job_id)
+        if not existing_config:
+            raise HTTPException(status_code=404, detail=f"Job configuration '{job_id}' not found")
+        
+        # Delete the configuration
+        if delete_job_config(config.server.config_dir, job_id):
+            return ConfigResponse(
+                success=True,
+                message=f"Job configuration '{job_id}' deleted successfully"
+            )
+        else:
+            raise HTTPException(status_code=500, detail="Failed to delete job configuration")
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error deleting job config for {job_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# Kickstart Key Management Endpoints
+
+@app.post("/api/v1/kickstart/keys", response_model=KickstartKeyResponse)
+async def create_kickstart_key_endpoint(
+    request: KickstartKeyRequest, 
+    current_user: str = Depends(get_current_user)
+):
+    """Create a new kickstart key for auto job creation"""
+    try:
+        kickstart_key = create_kickstart_key(
+            created_by=current_user,
+            description=request.description,
+            expire_hours=request.expire_hours
+        )
+        
+        return KickstartKeyResponse(
+            key=kickstart_key.key,
+            created_at=kickstart_key.created_at,
+            expires_at=kickstart_key.expires_at,
+            used=kickstart_key.used,
+            created_by=kickstart_key.created_by,
+            description=kickstart_key.description
+        )
+    
+    except Exception as e:
+        logger.error(f"Error creating kickstart key: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/v1/kickstart/keys", response_model=List[KickstartKeyResponse])
+async def get_kickstart_keys_endpoint(current_user: str = Depends(get_current_user)):
+    """Get all kickstart keys (admin only)"""
+    try:
+        keys = get_all_kickstart_keys()
+        return [
+            KickstartKeyResponse(
+                key=key.key,
+                created_at=key.created_at,
+                expires_at=key.expires_at,
+                used=key.used,
+                created_by=key.created_by,
+                description=key.description
+            )
+            for key in keys
+        ]
+    
+    except Exception as e:
+        logger.error(f"Error getting kickstart keys: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/v1/kickstart/check/{job_id}", response_model=KickstartCheckResponse)
+async def check_job_exists(job_id: str, kickstart_key: str = Depends(get_kickstart_token)):
+    """Check if a job configuration exists (requires kickstart key)"""
+    try:
+        existing_config = get_job_config(config.server.config_dir, job_id)
+        exists = existing_config is not None
+        
+        return KickstartCheckResponse(
+            exists=exists,
+            job_id=job_id,
+            message=f"Job '{job_id}' {'exists' if exists else 'does not exist'}"
+        )
+    
+    except Exception as e:
+        logger.error(f"Error checking job existence for {job_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/v1/kickstart/bootstrap", response_model=ConfigResponse)
+async def bootstrap_job(
+    request: KickstartBootstrapRequest, 
+    kickstart_key: str = Depends(get_kickstart_token)
+):
+    """Bootstrap a new job configuration using kickstart key"""
+    try:
+        # Check if job already exists
+        existing_config = get_job_config(config.server.config_dir, request.job_id)
+        if existing_config:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Job configuration '{request.job_id}' already exists"
+            )
+        
+        # Create new job config
+        new_job_config = create_default_job_config(
+            job_id=request.job_id,
+            display_name=request.display_name
+        )
+        
+        # Update with request data
+        new_job_config.backup_type = request.backup_type
+        new_job_config.tags = request.tags
+        new_job_config.description = request.description or f"Auto-created via kickstart key"
+        
+        # Save new config
+        if save_job_config(config.server.config_dir, new_job_config):
+            # Mark kickstart key as used
+            use_kickstart_key(kickstart_key)
+            
+            return ConfigResponse(
+                success=True,
+                message=f"Job configuration '{request.job_id}' bootstrapped successfully",
+                data={
+                    "job_id": request.job_id,
+                    "api_key": new_job_config.api_keys[0],  # Return the generated API key
+                    "kickstart_key_consumed": True
+                }
+            )
+        else:
+            raise HTTPException(status_code=500, detail="Failed to save job configuration")
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error bootstrapping job: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.get("/api/v1/jobs", response_model=List[JobSummary])
