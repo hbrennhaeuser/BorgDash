@@ -143,10 +143,10 @@
             </div>
 
             <!-- Configuration Issues -->
-            <div v-if="healthData?.has_config_errors" class="bg-white rounded-lg shadow-sm border border-red-200">
-              <div class="px-6 py-4 border-b border-red-200 bg-red-50">
-                <h2 class="section-title text-red-900">Configuration Issues</h2>
-                <p class="text-sm text-red-700">
+            <div v-if="healthData?.has_config_errors" class="bg-white rounded-lg shadow-sm border border-red-500">
+              <div class="px-6 py-4 border-b border-red-500 text-white" style="background-color: rgba(220, 38, 38, 0.95);">
+                <h2 class="section-title text-white">Configuration Issues</h2>
+                <p class="text-sm text-red-100">
                   {{ healthData.config_error_count }} configuration {{ healthData.config_error_count === 1 ? 'error' : 'errors' }} detected
                 </p>
               </div>
@@ -264,8 +264,35 @@ const loadHealthData = async () => {
 }
 
 const reloadConfiguration = async () => {
-  // TODO: Implement configuration reload functionality
-  console.log('Configuration reload requested (not implemented yet)')
+  try {
+    loading.value = true
+    error.value = null
+    
+    // Call the config reload endpoint
+    const response = await fetch('/api/v1/config/reload', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
+      }
+    })
+    
+    if (!response.ok) {
+      throw new Error(`Configuration reload failed: ${response.statusText}`)
+    }
+    
+    // Refresh health data after reload
+    await loadHealthData()
+    
+    // Force a health check in the background monitor
+    const { backendMonitor } = await import('@/services/backendMonitor')
+    await backendMonitor.forceHealthCheck()
+    
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : 'Failed to reload configuration'
+  } finally {
+    loading.value = false
+  }
 }
 
 const formatTimestamp = (timestamp?: string) => {
@@ -280,7 +307,15 @@ const formatTimestamp = (timestamp?: string) => {
 }
 
 // Load health data on mount
-onMounted(() => {
-  loadHealthData()
+onMounted(async () => {
+  // Load the page data
+  await loadHealthData()
+  
+  // Force an immediate backend connectivity check to clear any stale notifications
+  const { backendMonitor } = await import('@/services/backendMonitor')
+  await backendMonitor.forceConnectivityCheck()
+  
+  // Then force a health check
+  await backendMonitor.forceHealthCheck()
 })
 </script>
