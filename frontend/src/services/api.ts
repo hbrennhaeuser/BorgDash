@@ -275,6 +275,13 @@ class ApiService {
       throw new Error(jsendResponse.message)
     }
   }
+
+  // Health Check Methods
+
+  // Get detailed system health (authenticated)
+  async getDetailedHealth(): Promise<any> {
+    return this.requestJSend<any>('/health')
+  }
 }
 
 export const apiService = new ApiService()
