@@ -220,6 +220,42 @@ async def health_check():
     ))
 
 
+@app.get("/api/v1/ping", response_model=JSendResponse)
+async def ping():
+    """Simple ping endpoint for connectivity checks"""
+    return success_response({
+        "message": "pong",
+        "timestamp": datetime.now()
+    })
+
+
+@app.get("/api/v1/health/public", response_model=JSendResponse)
+async def public_health_check():
+    """Public health check endpoint (no authentication required)"""
+    try:
+        # Get system health information
+        health_info = get_system_health()
+        
+        # Determine overall status
+        overall_status = "healthy"
+        if health_info["has_config_errors"]:
+            overall_status = "degraded"
+        
+        # Return limited health information without sensitive details
+        public_health = {
+            "status": overall_status,
+            "timestamp": datetime.now(),
+            "has_config_errors": health_info["has_config_errors"],
+            "config_error_count": health_info["config_error_count"]
+        }
+        
+        return success_response(public_health)
+        
+    except Exception as e:
+        logger.error(f"Error in public health check: {e}")
+        return error_response("Health check failed", 500)
+
+
 @app.get("/api/v1/health", response_model=JSendResponse)
 async def detailed_health_check(current_user: str = Depends(get_current_user)):
     """Detailed health check endpoint (authenticated)"""

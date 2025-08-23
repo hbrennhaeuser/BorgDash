@@ -131,8 +131,11 @@ class ConfigValidator:
             return {}, []
         
         valid_configs = {}
-        seen_job_ids = set()
+        seen_job_ids = {}  # Track job_id -> list of files
         errors = []
+        
+        # First pass: collect all configs and track duplicates
+        all_configs = {}  # filename -> (job_id, config_data)
         
         for config_file in config_dir.glob("*.toml"):
             try:
@@ -146,20 +149,29 @@ class ConfigValidator:
                 
                 job_id = config_data['job_id']
                 
-                # Check for duplicate job IDs
-                if job_id in seen_job_ids:
-                    error_msg = f"Duplicate job_id '{job_id}' found in {config_file.name}"
-                    errors.append(error_msg)
-                    print(error_msg)
-                    continue
+                # Track which files contain which job_id
+                if job_id not in seen_job_ids:
+                    seen_job_ids[job_id] = []
+                seen_job_ids[job_id].append(config_file.name)
                 
-                seen_job_ids.add(job_id)
-                valid_configs[job_id] = config_data
+                all_configs[config_file.name] = (job_id, config_data)
                 
             except (toml.TomlDecodeError, KeyError, ValueError, OSError) as e:
                 error_msg = f"Error loading {config_file.name}: {str(e)}"
                 errors.append(error_msg)
                 print(error_msg)
+        
+        # Second pass: only add configs that don't have duplicates
+        for config_file, (job_id, config_data) in all_configs.items():
+            if len(seen_job_ids[job_id]) > 1:
+                # This job_id appears in multiple files - reject ALL of them
+                files_list = ", ".join(seen_job_ids[job_id])
+                error_msg = f"Duplicate job_id '{job_id}' found in multiple files: {files_list}. None will be loaded until duplicates are resolved."
+                errors.append(error_msg)
+                print(error_msg)
+            else:
+                # Only one file contains this job_id - it's safe to load
+                valid_configs[job_id] = config_data
         
         return valid_configs, errors
 
