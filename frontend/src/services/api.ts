@@ -1,4 +1,4 @@
-import type { Job, JobStats, Archive, BackupRun, BackupRunDetails, BackupEvent, EventInfoDetails, PaginatedResponse, JSendResponse } from '@/types'
+import type { Job, JobStats, Archive, BackupRun, BackupRunDetails, BackupEvent, EventInfoDetails, PaginatedResponse, JSendResponse, JobConfig, JobConfigRequest, CreateJobRequest } from '@/types'
 import { authService } from '@/services/auth'
 import router from '@/router'
 
@@ -160,6 +160,117 @@ class ApiService {
       return jsendResponse.data
     } else if (jsendResponse.status === 'fail') {
       throw new Error('Chart data validation failed: ' + JSON.stringify(jsendResponse.data))
+    } else {
+      throw new Error(jsendResponse.message)
+    }
+  }
+
+  // Job Configuration Methods
+
+  // Get specific job configuration
+  async getJobConfig(jobId: string): Promise<JobConfig> {
+    return this.requestJSend<JobConfig>(`/config/job/${jobId}`)
+  }
+
+  // Update job configuration
+  async updateJobConfig(jobId: string, config: JobConfigRequest): Promise<{ updated: boolean; job_id: string }> {
+    const headers = {
+      'Content-Type': 'application/json',
+      ...authService.getAuthHeaders()
+    }
+
+    const response = await fetch(`${API_BASE}/config/job/${jobId}`, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(config)
+    })
+    
+    if (!response.ok) {
+      if (response.status === 401) {
+        authService.logout()
+        const basePath = router.options.history.base.replace(/\/$/, '')
+        window.location.href = `${basePath}/login`
+        throw new Error('Authentication expired. Please log in again.')
+      }
+      throw new Error(`Update failed: ${response.statusText}`)
+    }
+    
+    // Parse JSend response
+    const jsendResponse: JSendResponse<{ updated: boolean; job_id: string }> = await response.json()
+    
+    if (jsendResponse.status === 'success') {
+      return jsendResponse.data
+    } else if (jsendResponse.status === 'fail') {
+      throw new Error('Configuration validation failed: ' + JSON.stringify(jsendResponse.data))
+    } else {
+      throw new Error(jsendResponse.message)
+    }
+  }
+
+  // Create new job configuration
+  async createJobConfig(config: CreateJobRequest): Promise<{ created: boolean; job_id: string; api_key_generated: boolean }> {
+    const headers = {
+      'Content-Type': 'application/json',
+      ...authService.getAuthHeaders()
+    }
+
+    const response = await fetch(`${API_BASE}/config/job`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(config)
+    })
+    
+    if (!response.ok) {
+      if (response.status === 401) {
+        authService.logout()
+        const basePath = router.options.history.base.replace(/\/$/, '')
+        window.location.href = `${basePath}/login`
+        throw new Error('Authentication expired. Please log in again.')
+      }
+      throw new Error(`Creation failed: ${response.statusText}`)
+    }
+    
+    // Parse JSend response
+    const jsendResponse: JSendResponse<{ created: boolean; job_id: string; api_key_generated: boolean }> = await response.json()
+    
+    if (jsendResponse.status === 'success') {
+      return jsendResponse.data
+    } else if (jsendResponse.status === 'fail') {
+      throw new Error('Configuration validation failed: ' + JSON.stringify(jsendResponse.data))
+    } else {
+      throw new Error(jsendResponse.message)
+    }
+  }
+
+  // Delete job configuration
+  async deleteJobConfig(jobId: string): Promise<{ deleted: boolean; job_id: string }> {
+    const headers = {
+      'Content-Type': 'application/json',
+      ...authService.getAuthHeaders()
+    }
+
+    const response = await fetch(`${API_BASE}/config/job/${jobId}`, {
+      method: 'DELETE',
+      headers
+    })
+    
+    if (!response.ok) {
+      if (response.status === 401) {
+        authService.logout()
+        const basePath = router.options.history.base.replace(/\/$/, '')
+        window.location.href = `${basePath}/login`
+        throw new Error('Authentication expired. Please log in again.')
+      }
+      throw new Error(`Deletion failed: ${response.statusText}`)
+    }
+    
+    // Parse JSend response
+    const jsendResponse: JSendResponse<{ deleted: boolean; job_id: string }> = await response.json()
+    
+    if (jsendResponse.status === 'success') {
+      return jsendResponse.data
+    } else if (jsendResponse.status === 'fail') {
+      throw new Error('Configuration validation failed: ' + JSON.stringify(jsendResponse.data))
     } else {
       throw new Error(jsendResponse.message)
     }

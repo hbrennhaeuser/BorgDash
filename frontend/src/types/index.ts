@@ -91,3 +91,35 @@ export interface AuthTokenData {
   valid: boolean
   user: string
 }
+
+// Job Configuration Types
+export interface JobConfig {
+  job_id: string
+  display_name: string
+  backup_type: string
+  max_age: string
+  tags: string[]
+  description?: string
+  has_api_keys: boolean
+  api_key_count: number
+  created_at?: string
+  updated_at?: string
+}
+
+export interface JobConfigRequest {
+  job_id: string
+  display_name: string
+  backup_type: string
+  max_age: string
+  tags: string[]
+  description?: string
+}
+
+export interface CreateJobRequest {
+  job_id: string
+  display_name?: string
+  backup_type: string
+  max_age: string
+  tags: string[]
+  description?: string
+}
