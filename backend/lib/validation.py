@@ -137,7 +137,12 @@ class ConfigValidator:
         # First pass: collect all configs and track duplicates
         all_configs = {}  # filename -> (job_id, config_data)
         
+        # Only load primary config files, exclude backup/deleted files
         for config_file in config_dir.glob("*.toml"):
+            # Skip backup and deleted files
+            if any(pattern in config_file.name for pattern in ['.backup.', '.deleted.', '.bak.']):
+                continue
+                
             try:
                 with open(config_file, 'r', encoding='utf-8') as f:
                     config_data = toml.load(f)
