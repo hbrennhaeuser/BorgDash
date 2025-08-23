@@ -720,7 +720,7 @@ async def sync_job_summary(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.get("/ui/chart", response_model=Dict[str, Any])
+@app.get("/ui/chart", response_model=JSendResponse)
 async def get_chart_data(
     type: str = Query(..., regex="^(backup-status|backup-overdue)$"),
     tags: Optional[str] = Query(None),
@@ -783,15 +783,14 @@ async def get_chart_data(
                 for status, count in schedule_counts.items()
             ]
         
-        result = {
-            "success": True,
+        chart_result = {
             "type": type,
             "data": chart_data,
             "total_jobs": len(jobs)
         }
         
-        logger.info(f"Chart data response: {result}")
-        return result
+        logger.info(f"Chart data response: {chart_result}")
+        return success_response(chart_result)
         
     except Exception as e:
         logger.error(f"Error getting chart data: {e}")
