@@ -12,7 +12,7 @@ from fastapi import FastAPI, HTTPException, Depends, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, FileResponse
 from lib.models import (
     # JSend response models
     JSendResponse, success_response, fail_response, error_response,
@@ -1030,13 +1030,51 @@ async def push_borgmatic_rinfo(request: BorgmaticRinfoRequest, api_token: str = 
 # Serve static frontend (Vue build output) under /ui
 # Note: This must be after all API routes to avoid conflicts
 frontend_dist = Path(__file__).parent / "static"
+frontend_dist_dev = Path(__file__).parent.parent / "frontend" / "dist"
+
+# Determine which directory to use
+ui_directory = None
 if frontend_dist.exists():
-    app.mount("/ui", StaticFiles(directory=str(frontend_dist), html=True), name="ui-static")
-else:
-    # Fallback for development - look for dist in parent directory
-    frontend_dist_dev = Path(__file__).parent.parent / "frontend" / "dist"
-    if frontend_dist_dev.exists():
-        app.mount("/ui", StaticFiles(directory=str(frontend_dist_dev), html=True), name="ui-static")
+    ui_directory = frontend_dist
+elif frontend_dist_dev.exists():
+    ui_directory = frontend_dist_dev
+
+if ui_directory:
+    # Mount static files for assets (JS, CSS, images, etc.)
+    if (ui_directory / "assets").exists():
+        app.mount("/ui/assets", StaticFiles(directory=str(ui_directory / "assets")), name="ui-assets")
+    
+    # Serve index.html for the root UI path
+    @app.get("/ui")
+    @app.get("/ui/")
+    async def serve_ui_root():
+        """Serve the main UI page"""
+        if ui_directory is None:
+            raise HTTPException(status_code=404, detail="Frontend not found")
+        index_file = ui_directory / "index.html"
+        if index_file.exists():
+            return FileResponse(index_file)
+        else:
+            raise HTTPException(status_code=404, detail="Frontend not found")
+    
+    # Catch-all route for SPA routing - handles all other /ui/* paths
+    @app.get("/ui/{path:path}")
+    async def spa_catchall(path: str):
+        """Catch-all route for SPA client-side routing"""
+        if ui_directory is None:
+            raise HTTPException(status_code=404, detail="Frontend not found")
+            
+        # Check if it's a request for a static file first
+        requested_file = ui_directory / path
+        if requested_file.exists() and requested_file.is_file():
+            return FileResponse(requested_file)
+        
+        # Otherwise, serve index.html for client-side routing
+        index_file = ui_directory / "index.html"
+        if index_file.exists():
+            return FileResponse(index_file)
+        else:
+            raise HTTPException(status_code=404, detail="Frontend not found")
 
 
 if __name__ == "__main__":
