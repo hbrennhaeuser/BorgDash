@@ -1,12 +1,10 @@
-
 #!/usr/bin/env python3
 # BorgDash Backend Server
 # A FastAPI-based backup monitoring dashboard for Borg/Borgmatic systems.
 
 import os
-import json
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from typing import Optional, List, Dict, Any
 from contextlib import asynccontextmanager
@@ -15,9 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel
-import toml
-from models import Job, Archive, BackupRun, JobSummary, BackupEvent, PushEventRequest
+from models import Job, BackupRun, JobSummary, PushEventRequest
 from config import Config, load_config
 from storage import DataStorage
 from auth import AuthManager, LoginRequest, LoginResponse
