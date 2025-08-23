@@ -197,7 +197,7 @@ async def get_jobs(current_user: str = Depends(get_current_user)):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.get("/api/v1/jobs/{job_id}", response_model=Job)
+@app.get("/api/v1/job/{job_id}", response_model=Job)
 async def get_job(job_id: str, current_user: str = Depends(get_current_user)):
     """Get detailed information for a specific job"""
     try:
@@ -212,7 +212,7 @@ async def get_job(job_id: str, current_user: str = Depends(get_current_user)):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.get("/api/v1/jobs/{job_id}/archives", response_model=Dict[str, Any])
+@app.get("/api/v1/job/{job_id}/archives", response_model=Dict[str, Any])
 async def get_job_archives(
     job_id: str,
     current_user: str = Depends(get_current_user),
@@ -234,7 +234,7 @@ async def get_job_archives(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.get("/api/v1/jobs/{job_id}/runs", response_model=List[BackupRun])
+@app.get("/api/v1/job/{job_id}/runs", response_model=List[BackupRun])
 async def get_job_runs(
     job_id: str,
     current_user: str = Depends(get_current_user),
@@ -253,7 +253,7 @@ async def get_job_runs(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.get("/api/v1/jobs/{job_id}/runs/{run_id}", response_model=Dict[str, Any])
+@app.get("/api/v1/job/{job_id}/run/{run_id}", response_model=Dict[str, Any])
 async def get_job_run_details(
     job_id: str,
     run_id: str,
@@ -275,7 +275,7 @@ async def get_job_run_details(
 
 
 # Event API Endpoints
-@app.get("/api/v1/jobs/{job_id}/events", response_model=Dict[str, Any])
+@app.get("/api/v1/job/{job_id}/events", response_model=Dict[str, Any])
 async def get_job_events(
     job_id: str,
     offset: int = Query(0, ge=0),
@@ -293,7 +293,7 @@ async def get_job_events(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.get("/api/v1/jobs/{job_id}/events/{event_id}/info", response_model=Dict[str, Any])
+@app.get("/api/v1/job/{job_id}/event/{event_id}/info", response_model=Dict[str, Any])
 async def get_event_info(
     job_id: str,
     event_id: str,
@@ -312,7 +312,7 @@ async def get_event_info(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.post("/api/v1/jobs/{job_id}/sync", response_model=Dict[str, Any])
+@app.post("/api/v1/job/{job_id}/sync", response_model=Dict[str, Any])
 async def sync_job_summary(
     job_id: str,
     current_user: str = Depends(get_current_user)
@@ -609,25 +609,6 @@ async def push_borgmatic_rinfo(request: BorgmaticRinfoRequest, api_token: str = 
     except Exception as e:
         logger.error(f"Error storing Borgmatic rinfo for job {request.job_id}: {e}")
         raise HTTPException(status_code=500, detail="Failed to store Borgmatic rinfo")
-
-
-# Legacy endpoints (for backward compatibility)
-@app.post("/push/{job_id}/info")
-async def push_job_info_legacy(job_id: str):
-    """Legacy endpoint - use /api/v1/push/borg/info or /api/v1/push/borgmatic/info instead"""
-    raise HTTPException(
-        status_code=410, 
-        detail="This endpoint is deprecated. Use /api/v1/push/borg/info or /api/v1/push/borgmatic/info instead"
-    )
-
-
-@app.post("/push/{job_id}/log")
-async def push_job_log_legacy(job_id: str):
-    """Legacy endpoint - use /api/v1/push/status instead"""
-    raise HTTPException(
-        status_code=410, 
-        detail="This endpoint is deprecated. Use /api/v1/push/status instead"
-    )
 
 
 # Serve static frontend (Vue build output) under /ui
