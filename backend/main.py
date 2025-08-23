@@ -13,10 +13,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
-from models import Job, BackupRun, JobSummary, PushEventRequest
-from config import Config, load_config
-from storage import DataStorage
-from auth import AuthManager, LoginRequest, LoginResponse
+from lib.models import Job, BackupRun, JobSummary, PushEventRequest
+from lib.config import Config, load_config
+from lib.storage import DataStorage
+from lib.auth import AuthManager, LoginRequest, LoginResponse
 from push_models import (
     PushStatusRequest, BorgInfoRequest, BorgmaticInfoRequest, 
     BorgmaticRinfoRequest, PushResponse

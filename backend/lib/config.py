@@ -6,7 +6,7 @@ import toml
 from pathlib import Path
 from typing import Dict, Any, List
 from pydantic import BaseModel
-
+from .validation import validate_configs
 
 class ServerConfig(BaseModel):
     """Server configuration"""
@@ -52,7 +52,7 @@ def load_config(config_path: str) -> Config:
 
 def get_all_job_configs(config_dir: str) -> Dict[str, Dict[str, Any]]:
     """Load and validate all job configurations"""
-    from validation import validate_configs
+    
     
     try:
         return validate_configs(config_dir)
