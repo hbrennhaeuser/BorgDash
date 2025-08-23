@@ -87,7 +87,7 @@ class ApiService {
 
   // Get job events with pagination (sorted by timestamp desc)
   async getJobEvents(jobId: string, offset: number = 0, limit: number = 15): Promise<PaginatedResponse<BackupEvent>> {
-    return this.request<PaginatedResponse<BackupEvent>>(`/job/${jobId}/event?offset=${offset}&limit=${limit}`)
+    return this.request<PaginatedResponse<BackupEvent>>(`/job/${jobId}/events?offset=${offset}&limit=${limit}`)
   }
 
   // Get event info content with pagination
