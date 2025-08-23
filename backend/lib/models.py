@@ -3,8 +3,61 @@ Pydantic models for BorgDash API
 """
 
 from datetime import datetime
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Literal, Union
 from pydantic import BaseModel, Field
+
+
+# JSend Standardized API Response Models
+
+class JSendSuccessResponse(BaseModel):
+    """JSend success response format"""
+    status: Literal["success"] = Field(default="success", description="Response status")
+    data: Optional[Any] = Field(default=None, description="Response data")
+
+
+class JSendFailResponse(BaseModel):
+    """JSend fail response format (client error - validation, etc.)"""
+    status: Literal["fail"] = Field(default="fail", description="Response status")
+    data: Dict[str, Any] = Field(..., description="Error details (validation errors, etc.)")
+
+
+class JSendErrorResponse(BaseModel):
+    """JSend error response format (server error)"""
+    status: Literal["error"] = Field(default="error", description="Response status")
+    message: str = Field(..., description="Error message")
+    code: Optional[int] = Field(default=None, description="Error code")
+    data: Optional[Any] = Field(default=None, description="Additional error data")
+
+
+# Union type for all possible JSend responses
+JSendResponse = Union[JSendSuccessResponse, JSendFailResponse, JSendErrorResponse]
+
+
+# Standardized Request Wrapper (for client data submissions)
+
+class ApiRequest(BaseModel):
+    """Standardized request wrapper for client data submissions"""
+    data: Any = Field(..., description="Request payload data")
+    metadata: Optional[Dict[str, Any]] = Field(default=None, description="Optional request metadata")
+    client_id: Optional[str] = Field(default=None, description="Optional client identifier")
+    timestamp: Optional[datetime] = Field(default=None, description="Optional client timestamp")
+
+
+# Helper functions for JSend responses
+
+def success_response(data: Any = None) -> JSendSuccessResponse:
+    """Create a JSend success response"""
+    return JSendSuccessResponse(data=data)
+
+
+def fail_response(data: Dict[str, Any]) -> JSendFailResponse:
+    """Create a JSend fail response (client error)"""
+    return JSendFailResponse(data=data)
+
+
+def error_response(message: str, code: Optional[int] = None, data: Any = None) -> JSendErrorResponse:
+    """Create a JSend error response (server error)"""
+    return JSendErrorResponse(message=message, code=code, data=data)
 
 
 # Configuration Models
@@ -57,14 +110,10 @@ class Config(BaseModel):
     auth: AuthConfig = Field(default_factory=AuthConfig, description="Authentication configuration")
 
 
-# API Request/Response Models
+# API Request/Response Models (Legacy - being phased out for JSend)
 
-class ConfigResponse(BaseModel):
-    """Response model for configuration data"""
-    success: bool = Field(..., description="Operation success status")
-    message: str = Field(..., description="Response message")
-    data: Optional[Dict[str, Any]] = Field(default=None, description="Response data")
-
+# NOTE: These models are being replaced by JSend format
+# Keep temporarily for backward compatibility during migration
 
 class GlobalConfigRequest(BaseModel):
     """Request model for global configuration updates"""
@@ -80,20 +129,6 @@ class JobConfigRequest(BaseModel):
     max_age: str = Field(default="24h", description="Maximum backup age")
     tags: List[str] = Field(default_factory=list, description="Job tags")
     description: Optional[str] = Field(None, description="Job description")
-
-
-class JobConfigResponse(BaseModel):
-    """Response model for job configuration"""
-    job_id: str = Field(..., description="Job identifier")
-    display_name: str = Field(..., description="Job display name")
-    backup_type: str = Field(..., description="Backup type")
-    max_age: str = Field(..., description="Maximum backup age")
-    tags: List[str] = Field(..., description="Job tags")
-    description: Optional[str] = Field(None, description="Job description")
-    has_api_keys: bool = Field(..., description="Whether job has API keys")
-    api_key_count: int = Field(..., description="Number of API keys")
-    created_at: Optional[datetime] = Field(default=None, description="Job creation timestamp")
-    updated_at: Optional[datetime] = Field(default=None, description="Job last update timestamp")
 
 
 class CreateJobRequest(BaseModel):
@@ -112,28 +147,6 @@ class KickstartKeyRequest(BaseModel):
     expire_hours: int = Field(default=24, description="Key expiration hours")
 
 
-class KickstartKeyResponse(BaseModel):
-    """Response model for kickstart keys"""
-    key: str = Field(..., description="Kickstart key")
-    created_at: datetime = Field(..., description="Key creation timestamp")
-    expires_at: datetime = Field(..., description="Key expiration timestamp")
-    used: bool = Field(..., description="Whether key has been used")
-    created_by: str = Field(..., description="User who created the key")
-    description: Optional[str] = Field(None, description="Key description")
-
-
-class KickstartCheckRequest(BaseModel):
-    """Request model for checking job existence"""
-    job_id: str = Field(..., description="Job identifier to check")
-
-
-class KickstartCheckResponse(BaseModel):
-    """Response model for job existence check"""
-    exists: bool = Field(..., description="Whether job exists")
-    job_id: str = Field(..., description="Job identifier")
-    message: str = Field(..., description="Status message")
-
-
 class KickstartBootstrapRequest(BaseModel):
     """Request model for job bootstrap"""
     job_id: str = Field(..., description="Job identifier")
@@ -143,12 +156,80 @@ class KickstartBootstrapRequest(BaseModel):
     description: Optional[str] = Field(None, description="Job description")
 
 
-class ReloadConfigResponse(BaseModel):
-    """Response model for config reload"""
-    success: bool = Field(..., description="Reload success status")
-    message: str = Field(..., description="Reload message")
+# Specific Data Transfer Models (content that goes in JSend data field)
+
+class JobConfigData(BaseModel):
+    """Job configuration data (for JSend responses)"""
+    job_id: str = Field(..., description="Job identifier")
+    display_name: str = Field(..., description="Job display name")
+    backup_type: str = Field(..., description="Backup type")
+    max_age: str = Field(..., description="Maximum backup age")
+    tags: List[str] = Field(..., description="Job tags")
+    description: Optional[str] = Field(None, description="Job description")
+    has_api_keys: bool = Field(..., description="Whether job has API keys")
+    api_key_count: int = Field(..., description="Number of API keys")
+    created_at: Optional[datetime] = Field(default=None, description="Job creation timestamp")
+    updated_at: Optional[datetime] = Field(default=None, description="Job last update timestamp")
+
+
+class KickstartKeyData(BaseModel):
+    """Kickstart key data (for JSend responses)"""
+    key: str = Field(..., description="Kickstart key")
+    created_at: datetime = Field(..., description="Key creation timestamp")
+    expires_at: datetime = Field(..., description="Key expiration timestamp")
+    used: bool = Field(..., description="Whether key has been used")
+    created_by: str = Field(..., description="User who created the key")
+    description: Optional[str] = Field(None, description="Key description")
+
+
+class JobExistsData(BaseModel):
+    """Job existence check data (for JSend responses)"""
+    exists: bool = Field(..., description="Whether job exists")
+    job_id: str = Field(..., description="Job identifier")
+
+
+class ConfigReloadData(BaseModel):
+    """Configuration reload data (for JSend responses)"""
     reloaded_at: datetime = Field(..., description="Reload timestamp")
     changes_detected: bool = Field(..., description="Whether changes were detected")
+    """Job existence check data (for JSend responses)"""
+    exists: bool = Field(..., description="Whether job exists")
+    job_id: str = Field(..., description="Job identifier")
+
+
+class ConfigReloadData(BaseModel):
+    """Config reload data (for JSend responses)"""
+    reloaded_at: datetime = Field(..., description="Reload timestamp")
+    changes_detected: bool = Field(..., description="Whether changes were detected")
+
+
+class HealthData(BaseModel):
+    """Health check data (for JSend responses)"""
+    status: str = Field(..., description="Health status")
+    timestamp: datetime = Field(..., description="Check timestamp")
+    version: str = Field(..., description="Application version")
+
+
+class AuthTokenData(BaseModel):
+    """Auth token data (for JSend responses)"""
+    valid: bool = Field(..., description="Token validity")
+    user: str = Field(..., description="Username")
+
+
+class PaginatedData(BaseModel):
+    """Paginated response data wrapper"""
+    items: List[Any] = Field(..., description="Data items")
+    total: int = Field(..., description="Total item count")
+    has_more: bool = Field(..., description="Whether more items exist")
+    next_offset: Optional[int] = Field(None, description="Next page offset")
+
+
+class ChartData(BaseModel):
+    """Chart data for dashboard visualization"""
+    chart_type: str = Field(..., description="Chart type")
+    labels: List[str] = Field(..., description="Chart labels")
+    datasets: List[Dict[str, Any]] = Field(..., description="Chart datasets")
+    total_jobs: int = Field(..., description="Total jobs count")
 
 
 # Data Models
