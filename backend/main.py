@@ -17,7 +17,7 @@ from lib.models import Job, BackupRun, JobSummary, PushEventRequest
 from lib.config import Config, load_config
 from lib.storage import DataStorage
 from lib.auth import AuthManager, LoginRequest, LoginResponse
-from push_models import (
+from lib.push_models import (
     PushStatusRequest, BorgInfoRequest, BorgmaticInfoRequest, 
     BorgmaticRinfoRequest, PushResponse
 )
