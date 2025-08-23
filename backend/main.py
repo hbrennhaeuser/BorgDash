@@ -19,7 +19,7 @@ from lib.models import (
     # Data models
     Job, BackupRun, JobSummary, PushEventRequest,
     JobConfigData, KickstartKeyData, JobExistsData, ConfigReloadData,
-    HealthData, AuthTokenData, PaginatedData, ChartData,
+    HealthData, DetailedHealthData, AuthTokenData, PaginatedData, ChartData,
     # Configuration models
     Config, JobConfig, ServerConfig, AuthConfig, KickstartKey,
     # Request models
@@ -30,7 +30,8 @@ from lib.config import (
     load_config, save_config,
     get_all_job_configs, get_job_config, save_job_config, delete_job_config,
     create_default_job_config, create_kickstart_key, verify_kickstart_key, 
-    use_kickstart_key, get_all_kickstart_keys, cleanup_expired_kickstart_keys
+    use_kickstart_key, get_all_kickstart_keys, cleanup_expired_kickstart_keys,
+    get_config_errors, get_system_health
 )
 from lib.storage import DataStorage
 from lib.auth import AuthManager, LoginRequest, LoginResponse
@@ -217,6 +218,39 @@ async def health_check():
         timestamp=datetime.now(),
         version="0.1.0"
     ))
+
+
+@app.get("/api/v1/health", response_model=JSendResponse)
+async def detailed_health_check(current_user: str = Depends(get_current_user)):
+    """Detailed health check endpoint (authenticated)"""
+    try:
+        # Get system health information
+        health_info = get_system_health()
+        
+        # Determine overall status
+        overall_status = "healthy"
+        if health_info["has_config_errors"]:
+            overall_status = "degraded"
+        
+        detailed_health = DetailedHealthData(
+            status=overall_status,
+            timestamp=datetime.now(),
+            version="0.1.0",
+            config_errors=health_info["config_errors"],
+            config_error_count=health_info["config_error_count"],
+            has_config_errors=health_info["has_config_errors"],
+            system_info={
+                "total_jobs": len(get_all_job_configs(config.server.config_dir)),
+                "config_directory": config.server.config_dir,
+                "data_directory": config.server.data_dir
+            }
+        )
+        
+        return success_response(detailed_health)
+    
+    except Exception as e:
+        logger.error(f"Error in detailed health check: {e}")
+        return error_response(f"Health check failed: {str(e)}")
 
 
 # Configuration Management Endpoints

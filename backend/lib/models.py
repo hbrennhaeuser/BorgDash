@@ -210,6 +210,18 @@ class HealthData(BaseModel):
     version: str = Field(..., description="Application version")
 
 
+class DetailedHealthData(BaseModel):
+    """Detailed health check data (for authenticated JSend responses)"""
+    status: str = Field(..., description="Overall health status")
+    timestamp: datetime = Field(..., description="Check timestamp")
+    version: str = Field(..., description="Application version")
+    config_errors: List[str] = Field(..., description="Configuration errors")
+    config_error_count: int = Field(..., description="Number of configuration errors")
+    has_config_errors: bool = Field(..., description="Whether there are configuration errors")
+    uptime: Optional[str] = Field(default=None, description="Server uptime")
+    system_info: Optional[Dict[str, Any]] = Field(default=None, description="Additional system information")
+
+
 class AuthTokenData(BaseModel):
     """Auth token data (for JSend responses)"""
     valid: bool = Field(..., description="Token validity")

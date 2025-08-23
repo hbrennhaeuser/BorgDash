@@ -7,7 +7,7 @@ import secrets
 import string
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Dict, Any, Tuple
+from typing import Dict, Any, Tuple, List
 import toml
 
 
@@ -78,76 +78,57 @@ class ConfigValidator:
         return backup_type in ['borg', 'borgmatic']
     
     @staticmethod
-    def validate_and_fix_job_config(config_data: Dict[str, Any], config_path: Path) -> Tuple[Dict[str, Any], bool]:
+    def validate_job_config(config_data: Dict[str, Any], config_file: str) -> bool:
         """
-        Validate and fix job configuration
-        Returns: (fixed_config, was_modified)
+        Validate job configuration without fixing
+        Returns: True if valid, False if invalid
         """
-        modified = False
-        fixed_config = config_data.copy()
-        
         # Validate job_id
-        job_id = fixed_config.get('job_id', '')
+        job_id = config_data.get('job_id', '')
         if not ConfigValidator.validate_job_id(job_id):
-            raise ConfigValidationError(
-                f"Invalid job_id '{job_id}'. Must contain only a-zA-Z, 0-9, _, -"
-            )
+            print(f"Invalid job_id '{job_id}' in {config_file}. Must contain only a-zA-Z, 0-9, _, -")
+            return False
         
-        # Validate and fix backup_type
-        backup_type = fixed_config.get('backup_type', 'borgmatic')
+        # Validate backup_type
+        backup_type = config_data.get('backup_type', 'borgmatic')
         if not ConfigValidator.validate_backup_type(backup_type):
-            fixed_config['backup_type'] = 'borgmatic'
-            modified = True
+            print(f"Invalid backup_type '{backup_type}' in {config_file}. Must be 'borg' or 'borgmatic'")
+            return False
         
-        # Validate and fix max_age
-        max_age = fixed_config.get('max_age', '24h')
+        # Validate max_age
+        max_age = config_data.get('max_age', '24h')
         if not ConfigValidator.validate_max_age(max_age):
-            fixed_config['max_age'] = '24h'
-            modified = True
+            print(f"Invalid max_age '{max_age}' in {config_file}. Must match pattern like '24h', '2d', '1w'")
+            return False
         
-        # Generate API key if missing
-        api_keys = fixed_config.get('api_keys', [])
+        # Validate API keys exist
+        api_keys = config_data.get('api_keys', [])
         if not api_keys:
-            new_key = ConfigValidator.generate_api_key()
-            fixed_config['api_keys'] = [new_key]
-            modified = True
-        else:
-            # Validate existing keys format (should be URL-safe)
-            valid_keys = []
-            for key in api_keys:
-                if isinstance(key, str) and len(key) >= 16:  # Minimum length check
-                    valid_keys.append(key)
-                else:
-                    # Replace invalid key
-                    valid_keys.append(ConfigValidator.generate_api_key())
-                    modified = True
-            fixed_config['api_keys'] = valid_keys
+            print(f"No API keys found in {config_file}. At least one API key is required")
+            return False
         
-        # Ensure required fields have defaults
-        if 'display_name' not in fixed_config:
-            fixed_config['display_name'] = job_id.replace('-', ' ').replace('_', ' ').title()
-            modified = True
+        # Validate API keys format
+        for key in api_keys:
+            if not isinstance(key, str) or len(key) < 16:
+                print(f"Invalid API key format in {config_file}. Keys must be strings with at least 16 characters")
+                return False
         
-        if 'tags' not in fixed_config:
-            fixed_config['tags'] = []
-            modified = True
+        # Validate required fields
+        if 'display_name' not in config_data or not config_data['display_name']:
+            print(f"Missing or empty display_name in {config_file}")
+            return False
         
-        # Write back if modified
-        if modified:
-            with open(config_path, 'w') as f:
-                toml.dump(fixed_config, f)
-        
-        return fixed_config, modified
+        return True
     
     @staticmethod
-    def validate_all_configs(config_dir: Path) -> Dict[str, Dict[str, Any]]:
+    def validate_all_configs(config_dir: Path) -> Tuple[Dict[str, Dict[str, Any]], List[str]]:
         """
-        Validate all job configurations and check for duplicates
-        Returns: Dict of valid configurations
+        Validate all job configurations without fixing them
+        Returns: Tuple of (valid_configurations, error_messages)
         """
         if not config_dir.exists():
             config_dir.mkdir(parents=True, exist_ok=True)
-            return {}
+            return {}, []
         
         valid_configs = {}
         seen_job_ids = set()
@@ -155,40 +136,38 @@ class ConfigValidator:
         
         for config_file in config_dir.glob("*.toml"):
             try:
-                with open(config_file, 'r') as f:
+                with open(config_file, 'r', encoding='utf-8') as f:
                     config_data = toml.load(f)
                 
-                # Validate and fix configuration
-                fixed_config, was_modified = ConfigValidator.validate_and_fix_job_config(
-                    config_data, config_file
-                )
+                # Validate configuration
+                if not ConfigValidator.validate_job_config(config_data, config_file.name):
+                    errors.append(f"Validation failed for {config_file.name}")
+                    continue
                 
-                job_id = fixed_config['job_id']
+                job_id = config_data['job_id']
                 
                 # Check for duplicate job IDs
                 if job_id in seen_job_ids:
-                    errors.append(f"Duplicate job_id '{job_id}' found in {config_file.name}")
+                    error_msg = f"Duplicate job_id '{job_id}' found in {config_file.name}"
+                    errors.append(error_msg)
+                    print(error_msg)
                     continue
                 
                 seen_job_ids.add(job_id)
-                valid_configs[job_id] = fixed_config
+                valid_configs[job_id] = config_data
                 
-                if was_modified:
-                    print(f"Fixed configuration for job '{job_id}' in {config_file.name}")
-                
-            except Exception as e:
-                errors.append(f"Error in {config_file.name}: {str(e)}")
+            except (toml.TomlDecodeError, KeyError, ValueError, OSError) as e:
+                error_msg = f"Error loading {config_file.name}: {str(e)}"
+                errors.append(error_msg)
+                print(error_msg)
         
-        if errors:
-            error_msg = "Configuration validation failed:\n" + "\n".join(errors)
-            raise ConfigValidationError(error_msg)
-        
-        return valid_configs
+        return valid_configs, errors
 
 
-def validate_configs(config_dir: str) -> Dict[str, Dict[str, Any]]:
+def validate_configs(config_dir: str) -> Tuple[Dict[str, Dict[str, Any]], List[str]]:
     """
     Main function to validate all configurations
+    Returns: Tuple of (valid_configurations, error_messages)
     """
     config_path = Path(config_dir)
     validator = ConfigValidator()

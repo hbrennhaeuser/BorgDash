@@ -12,6 +12,34 @@ from .models import Config, ServerConfig, AuthConfig, JobConfig, KickstartKey
 from .validation import validate_configs, ConfigValidator
 
 
+# Global error tracking
+_config_errors: List[str] = []
+
+
+def get_config_errors() -> List[str]:
+    """Get current configuration errors"""
+    return _config_errors.copy()
+
+
+def clear_config_errors() -> None:
+    """Clear configuration errors"""
+    global _config_errors
+    _config_errors = []
+
+
+def get_system_health() -> Dict[str, Any]:
+    """Get comprehensive system health information"""
+    health_info = {
+        "config_errors": _config_errors.copy(),
+        "config_error_count": len(_config_errors),
+        "has_config_errors": len(_config_errors) > 0,
+        "timestamp": datetime.now().isoformat(),
+    }
+    
+    # Add additional health checks as needed
+    return health_info
+
+
 def load_config(config_path: str) -> Config:
     """Load configuration from TOML file"""
     config_file = Path(config_path)
@@ -37,7 +65,7 @@ def save_config(config: Config, config_path: str, backup: bool = True) -> bool:
         
         # Create backup if requested and file exists
         if backup and config_file.exists():
-            backup_path = config_file.with_suffix(f'.backup.{datetime.now().strftime("%Y%m%d_%H%M%S")}.toml')
+            backup_path = config_file.with_suffix(f'.{datetime.now().strftime("%Y%m%d_%H%M%S")}.toml.backup')
             shutil.copy2(config_file, backup_path)
         
         # Ensure parent directory exists
@@ -56,11 +84,16 @@ def save_config(config: Config, config_path: str, backup: bool = True) -> bool:
 
 def get_all_job_configs(config_dir: str) -> Dict[str, Dict[str, Any]]:
     """Load and validate all job configurations"""
+    global _config_errors
     try:
-        return validate_configs(config_dir)
+        configs, errors = validate_configs(config_dir)
+        _config_errors = errors  # Store errors globally
+        return configs
     except Exception as e:
-        print(f"Configuration validation failed: {e}")
-        # Return empty dict if validation fails
+        error_msg = f"Configuration loading failed: {e}"
+        _config_errors = [error_msg]
+        print(error_msg)
+        # Return empty dict if loading completely fails
         return {}
 
 
@@ -90,7 +123,7 @@ def save_job_config(config_dir: str, job_config: JobConfig, backup: bool = True)
         
         # Create backup if requested and file exists
         if backup and config_file.exists():
-            backup_file = config_file.with_suffix(f'.backup.{datetime.now().strftime("%Y%m%d_%H%M%S")}.toml')
+            backup_file = config_file.with_suffix(f'.{datetime.now().strftime("%Y%m%d_%H%M%S")}.toml.backup')
             shutil.copy2(config_file, backup_file)
         
         # Convert to dict and save
