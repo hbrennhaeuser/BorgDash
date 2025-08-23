@@ -67,3 +67,27 @@ export interface PaginatedResponse<T> {
   hasMore: boolean
   nextOffset?: number
 }
+
+// JSend API Response Types
+export interface JSendSuccessResponse<T = any> {
+  status: 'success'
+  data: T
+}
+
+export interface JSendFailResponse {
+  status: 'fail'
+  data: Record<string, any>
+}
+
+export interface JSendErrorResponse {
+  status: 'error'
+  message: string
+}
+
+export type JSendResponse<T = any> = JSendSuccessResponse<T> | JSendFailResponse | JSendErrorResponse
+
+// Auth response data types
+export interface AuthTokenData {
+  valid: boolean
+  user: string
+}

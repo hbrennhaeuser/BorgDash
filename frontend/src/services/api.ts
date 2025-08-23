@@ -1,4 +1,4 @@
-import type { Job, JobStats, Archive, BackupRun, BackupRunDetails, BackupEvent, EventInfoDetails, PaginatedResponse } from '@/types'
+import type { Job, JobStats, Archive, BackupRun, BackupRunDetails, BackupEvent, EventInfoDetails, PaginatedResponse, JSendResponse } from '@/types'
 import { authService } from '@/services/auth'
 import router from '@/router'
 
@@ -27,6 +27,19 @@ class ApiService {
       throw new Error(`API request failed: ${response.statusText}`)
     }
     return response.json()
+  }
+
+  // Helper method to unwrap JSend responses
+  private async requestJSend<T>(endpoint: string): Promise<T> {
+    const jsendResponse: JSendResponse<T> = await this.request(endpoint)
+    
+    if (jsendResponse.status === 'success') {
+      return jsendResponse.data
+    } else if (jsendResponse.status === 'fail') {
+      throw new Error('Validation failed: ' + JSON.stringify(jsendResponse.data))
+    } else {
+      throw new Error(jsendResponse.message)
+    }
   }
 
   // Get all jobs with optional search and filter parameters
@@ -106,7 +119,7 @@ class ApiService {
   }
 
   // Get chart data for dashboard
-  async getChartData(type: string, params: { tags?: string[]; search?: string }): Promise<{ success: boolean; type: string; data: Array<{ name: string; value: number }>; total_jobs: number }> {
+  async getChartData(type: string, params: { tags?: string[]; search?: string }): Promise<{ type: string; data: Array<{ name: string; value: number }>; total_jobs: number }> {
     const queryParams = new URLSearchParams()
     queryParams.append('type', type)
     
@@ -118,7 +131,7 @@ class ApiService {
       queryParams.append('search', params.search)
     }
     
-    // Chart endpoint is under /ui/chart (UI component, not API)
+    // Chart endpoint is under /ui/chart and now uses JSend format
     const headers = {
       'Content-Type': 'application/json',
       ...authService.getAuthHeaders()
@@ -139,7 +152,17 @@ class ApiService {
       }
       throw new Error(`Chart API request failed: ${response.statusText}`)
     }
-    return response.json()
+    
+    // Parse JSend response
+    const jsendResponse: JSendResponse<{ type: string; data: Array<{ name: string; value: number }>; total_jobs: number }> = await response.json()
+    
+    if (jsendResponse.status === 'success') {
+      return jsendResponse.data
+    } else if (jsendResponse.status === 'fail') {
+      throw new Error('Chart data validation failed: ' + JSON.stringify(jsendResponse.data))
+    } else {
+      throw new Error(jsendResponse.message)
+    }
   }
 }
 

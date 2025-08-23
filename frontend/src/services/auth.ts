@@ -146,7 +146,15 @@ class AuthService {
         return false
       }
 
-      return true
+      // Parse JSend response
+      const jsendResponse = await response.json()
+      if (jsendResponse.status === 'success') {
+        return true
+      } else {
+        // JSend error or fail response
+        this.logout()
+        return false
+      }
     } catch (error) {
       console.error('Token verification error:', error)
       this.logout()
