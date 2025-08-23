@@ -10,7 +10,7 @@
           'w-full px-4 py-3 shadow-lg border-t-2 border-t-gray-200 backdrop-blur-sm',
           getBannerClasses(currentNotification.type)
         ]"
-        :style="currentNotification.type === 'error' ? { backgroundColor: 'rgba(220, 38, 38, 0.75)' } : {}"
+        :style="currentNotification.type === 'error' ? { backgroundColor: 'rgba(220, 38, 38, 0.6)' } : {}"
       >
         <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <!-- Icon and content -->

@@ -2,9 +2,7 @@ import { useNotifications } from '@/composables/useNotifications'
 
 class BackendMonitor {
   private checkInterval: number | null = null
-  private healthInterval: number | null = null
   private readonly CHECK_INTERVAL_MS = 30000 // 30 seconds
-  private readonly HEALTH_INTERVAL_MS = 60000 // 60 seconds
   private notifications = useNotifications()
 
   start() {
@@ -12,28 +10,19 @@ class BackendMonitor {
       return // Already running
     }
 
-    // Run initial checks
+    // Run initial check
     this.performCheck()
-    this.performHealthCheck()
 
-    // Set up intervals
+    // Set up interval for connectivity checks only
     this.checkInterval = window.setInterval(() => {
       this.performCheck()
     }, this.CHECK_INTERVAL_MS)
-
-    this.healthInterval = window.setInterval(() => {
-      this.performHealthCheck()
-    }, this.HEALTH_INTERVAL_MS)
   }
 
   stop() {
     if (this.checkInterval) {
       clearInterval(this.checkInterval)
       this.checkInterval = null
-    }
-    if (this.healthInterval) {
-      clearInterval(this.healthInterval)
-      this.healthInterval = null
     }
   }
 
@@ -60,12 +49,8 @@ class BackendMonitor {
     }
   }
 
-  private async performHealthCheck() {
-    // Only check health if backend is available
-    if (!this.notifications.isBackendAvailable.value) {
-      return
-    }
-
+  // Force a health check (useful for manual refresh on SystemHealth page)
+  async forceHealthCheck() {
     try {
       // Use the public health endpoint (no auth required)
       const response = await fetch('/api/v1/health/public', {
@@ -78,38 +63,14 @@ class BackendMonitor {
 
       if (response.ok) {
         const healthData = await response.json()
-        
-        // Clear any existing system health warnings first
-        this.notifications.clearSystemHealthWarnings()
-        
-        // Check for system health issues
-        if (healthData.status !== 'healthy') {
-          this.notifications.addSystemHealthWarning(
-            `System status is: ${healthData.status}. Please check the system health page for more details.`
-          )
-        }
-        
-        // Check for configuration errors
-        if (healthData.has_config_errors && healthData.config_error_count > 0) {
-          this.notifications.addSystemHealthWarning(
-            `${healthData.config_error_count} configuration error${healthData.config_error_count > 1 ? 's' : ''} detected. Please check the system health page.`
-          )
-        }
+        console.log('Health check completed:', healthData)
+        // Health data is only used by the SystemHealth page, not for notifications
+        return healthData
       }
     } catch (error) {
-      console.warn('System health check failed:', error)
-      // Don't show notification for health check failures if backend is already marked as unavailable
-      if (this.notifications.isBackendAvailable.value) {
-        this.notifications.addSystemHealthWarning(
-          'Unable to check system health. Please verify the backend is functioning properly.'
-        )
-      }
+      console.warn('Manual health check failed:', error)
+      throw error
     }
-  }
-
-  // Force a health check (useful for manual refresh)
-  async forceHealthCheck() {
-    await this.performHealthCheck()
   }
 
   // Force a connectivity check (useful for clearing stale notifications)

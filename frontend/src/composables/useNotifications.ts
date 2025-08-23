@@ -59,15 +59,13 @@ export function useNotifications() {
   }
 
   const addSystemHealthWarning = (message: string) => {
-    addNotification({
-      type: 'warning',
-      title: 'System Health Issue',
-      message,
-      persistent: true
-    })
+    // No longer adding system health warnings to notifications
+    // Config errors should only be visible on the SystemHealth page
+    console.log('System health warning (not shown in banner):', message)
   }
 
   const clearSystemHealthWarnings = () => {
+    // Remove any existing system health warnings if they exist
     notifications.value = notifications.value.filter(n => n.title !== 'System Health Issue')
   }
 
