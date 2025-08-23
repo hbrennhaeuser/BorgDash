@@ -10,6 +10,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel
 
 from .config import Config
+from .config import get_all_job_configs
 
 
 class LoginRequest(BaseModel):
@@ -38,8 +39,6 @@ class AuthManager:
         """Load all API keys from job configuration files"""
         if self._job_api_keys is not None:
             return self._job_api_keys
-            
-        from config import get_all_job_configs
         
         api_keys = set()
         api_key_to_job_mapping = {}
