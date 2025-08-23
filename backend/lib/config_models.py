@@ -53,6 +53,7 @@ class CreateJobRequest(BaseModel):
     max_age: str = "24h"
     tags: List[str] = []
     description: Optional[str] = None
+    api_keys: List[str] = []
 
 
 class KickstartKeyRequest(BaseModel):

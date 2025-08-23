@@ -90,7 +90,7 @@ class AuthManager:
             return username
         except jwt.ExpiredSignatureError:
             return None
-        except jwt.JWTError:
+        except jwt.PyJWTError:
             return None
     
     def verify_api_token(self, token: str) -> bool:

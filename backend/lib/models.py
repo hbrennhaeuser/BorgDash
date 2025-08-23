@@ -137,6 +137,7 @@ class CreateJobRequest(BaseModel):
     display_name: Optional[str] = Field(None, description="Job display name")
     backup_type: str = Field(default="borgmatic", description="Backup type")
     max_age: str = Field(default="24h", description="Maximum backup age")
+    api_keys: List[str] = Field(default_factory=list, description="API keys for this job")
     tags: List[str] = Field(default_factory=list, description="Job tags")
     description: Optional[str] = Field(None, description="Job description")
 

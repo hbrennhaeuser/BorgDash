@@ -482,6 +482,10 @@ async def create_job_config_endpoint(
         new_job_config.tags = request.tags
         new_job_config.description = request.description
         
+        # Use provided API keys or keep the generated one
+        if request.api_keys:
+            new_job_config.api_keys = request.api_keys
+        
         # Save new config
         if save_job_config(config.server.config_dir, new_job_config):
             return success_response({

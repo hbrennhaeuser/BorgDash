@@ -122,4 +122,5 @@ export interface CreateJobRequest {
   max_age: string
   tags: string[]
   description?: string
+  api_keys: string[]
 }
